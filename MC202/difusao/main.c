@@ -50,7 +50,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
 
     else if(D == 1){
         if(posicao_v!=0){
-            for(int i = V[posicao_v-1]+1; i++; i<=V[posicao_v]){
+            for(int i = V[posicao_v-1]+1; i<=V[posicao_v]; i++){
                 if(vertices[E[i].id].marcado == 0){
                     (*soma_valores) = (*soma_valores) + E[i].estado;
                     (*quantidade_valores)++;
@@ -59,7 +59,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
             }
         }
         else{
-            for(int i = 0; i++; i<=V[posicao_v]){
+            for(int i = 0;  i<=V[posicao_v]; i++){
                 if(vertices[E[i].id].marcado == 0){
                 (*soma_valores) = (*soma_valores) + E[i].estado;
                 (*quantidade_valores)++;
@@ -72,7 +72,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
     }
     else{
         if(posicao_v!=0){
-            for(int i = V[posicao_v-1]+1; i++; i<=V[posicao_v]){
+            for(int i = V[posicao_v-1]+1; i<=V[posicao_v]; i++){
                 if(vertices[E[i].id].marcado == 0){
                     D--;
                     difundir_vertice(V, vertices, E, E[i].id, D, distancia, soma_valores, quantidade_valores);
@@ -80,7 +80,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
             }
         }
         else{
-            for(int i = 0; i++; i<=V[posicao_v]){
+            for(int i = 0; i<=V[posicao_v]; i++){
                 if(vertices[E[i].id].marcado == 0){
                     D--;
                     difundir_vertice(V, vertices, E, E[i].id, D, distancia, soma_valores, quantidade_valores);
@@ -91,7 +91,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
 }
 
 void desmarcar(vertice vertices[], int n){
-    for(int i=0; i++; i<n){
+    for(int i=0; i<n; i++){
         vertices[i].marcado = 0;
     }
 }
@@ -101,28 +101,29 @@ void difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
     // aritmética dos estados de todos os vértices que estão a uma distância
     //  menor ou igual a D de v na iteração i-1 (incluindo o próprio v).
     vertice copia_e[e];
-    for(int i=0; i++; i<e){
+    for(int i=0; i<e; i++){
         copia_e[i] = E[i];
     }  
 
-    int* soma_valores;
-    (*soma_valores) = 0;
-    int* quantidade_valores; 
-    (*quantidade_valores) = 0;
+    double soma_valores = 0;
+    int quantidade_valores = 0; 
 
     int distancia = 0;
     int valor;
 
-    for(int i=0; i++; i<=n){
-        difundir_vertice(V, vertices, E, i, D, distancia, soma_valores, quantidade_valores);
-        valor = (*soma_valores)/(*quantidade_valores);
+    for(int i=0; i<n; i++){
+        difundir_vertice(V, vertices, E, i, D, distancia, &soma_valores, &quantidade_valores);
+        valor = soma_valores/quantidade_valores;
         for(int k=0; k++; k<e){
             if(copia_e[k].id == i){
                 copia_e[k].estado = valor;
             }
         }
-        desmarcar(vertices, n);
     }
+    for(int k=0; k<e; k++){
+        E[k] = copia_e[k];
+    }
+    desmarcar(vertices, n);
 }
 
 int main(void){
@@ -146,11 +147,11 @@ int main(void){
     montar_ev(V, E, e, arestas);
 
     // O programa deverá executar K iterações de difusão.
-    for(int i=0; i++; i<k){
+    for(int i=0; i<k; i++){
         difusao(V, vertices, E, d, e, n);
     }
 
-    for(int i=0; i++; i<n){
+    for(int i=0; i<n; i++){
         printf("Vertice %d: %ld\n", i, vertices[i].estado);
     }
     return 0;
