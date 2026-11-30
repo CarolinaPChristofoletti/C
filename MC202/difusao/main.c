@@ -20,10 +20,11 @@ void ordenar_por_vertice(int e, int arestas[e][2]){
 
 }
 
-void montar_ev(int V[], vertice E[], int e, int arestas[e][2]){
+void montar_ev(int V[], vertice E[], int e, int arestas[e][2], int n){
     ordenar_por_vertice(e, arestas);
-    int controle = 1;
-    int pos_v = 0;
+    int controle = 0;
+    int pos_v = 0;        V[pos_v] = e;
+        pos_v++;
     int i = 0;
     while(i<e){
         if(arestas[i][0]==controle){
@@ -36,57 +37,32 @@ void montar_ev(int V[], vertice E[], int e, int arestas[e][2]){
             controle++;
         }
     }
+    // Para preencher as últimas posições, caso os últimos vértices não tenham arestas
+    while(pos_v < n){
+        V[pos_v] = e;
+        pos_v++;
+    }
 }
 
-void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D, int distancia, int* soma_valores, int* quantidade_valores){
+void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D, int distancia, double* soma_valores, int* quantidade_valores){
+    // Checando se o vértice ainda não foi visitado
+    if(vertices[posicao_v].marcado == 0){
+        (*soma_valores) = (*soma_valores) + vertices[posicao_v].estado;
+        (*quantidade_valores)++;
+    }
+    else if(vertices[posicao_v].marcado > D){
+        return;
+    }
+    vertices[posicao_v].marcado = D + 1;
+
+    // Se D for igual a zero, o valor do próprio vértice já foi somado no primeiro if
     if(D==0){
-        if(vertices[posicao_v].marcado == 0){
-            (*soma_valores) = (*soma_valores) + vertices[posicao_v].estado;
-            vertices[posicao_v].marcado = 1;
-            (*quantidade_valores)++;
-        }
         return;
     }
 
-    else if(D == 1){
-        if(posicao_v!=0){
-            for(int i = V[posicao_v-1]+1; i<=V[posicao_v]; i++){
-                if(vertices[E[i].id].marcado == 0){
-                    (*soma_valores) = (*soma_valores) + E[i].estado;
-                    (*quantidade_valores)++;
-                    vertices[E[i].id].marcado = 1;
-                }
-            }
-        }
-        else{
-            for(int i = 0;  i<=V[posicao_v]; i++){
-                if(vertices[E[i].id].marcado == 0){
-                (*soma_valores) = (*soma_valores) + E[i].estado;
-                (*quantidade_valores)++;
-                vertices[E[i].id].marcado = 1;
-                }
-            }
-        }
-        D--;
-        difundir_vertice(V, vertices, E, posicao_v, D, distancia, soma_valores, quantidade_valores);
-    }
-    else{
-        if(posicao_v!=0){
-            for(int i = V[posicao_v-1]+1; i<=V[posicao_v]; i++){
-                if(vertices[E[i].id].marcado == 0){
-                    D--;
-                    difundir_vertice(V, vertices, E, E[i].id, D, distancia, soma_valores, quantidade_valores);
-                }
-            }
-        }
-        else{
-            for(int i = 0; i<=V[posicao_v]; i++){
-                if(vertices[E[i].id].marcado == 0){
-                    D--;
-                    difundir_vertice(V, vertices, E, E[i].id, D, distancia, soma_valores, quantidade_valores);
-                }
-            }
-        }
+    int inicio = (posicao_v!=0) ? V[posicao_v-1] : 0;
+    for(int i = inicio; i<V[posicao_v]; i++){
+        difundir_vertice(V, vertices, E, E[i].id, D-1, distancia, soma_valores, quantidade_valores);
     }
 }
 
@@ -96,7 +72,7 @@ void desmarcar(vertice vertices[], int n){
     }
 }
 
-void difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
+double difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
     // Em cada iteração i, o novo estado de cada vértice v será a média 
     // aritmética dos estados de todos os vértices que estão a uma distância
     //  menor ou igual a D de v na iteração i-1 (incluindo o próprio v).
@@ -133,26 +109,39 @@ int main(void){
     scanf("%d %d %d %d", &n, &e, &k, &d);
 
     vertice vertices[n];
-    int arestas[e][2];
+    int arestas[2*e+1][2];
     int V[n+1];
-    vertice E[e];
+    vertice E[2*e];
 
     for (int i = 0; i < n; i++){
         scanf("%d %lf", &vertices[i].id, &vertices[i].estado);
         vertices[i].marcado = 0;
     }
-    for (int i = 0; i < e; i++)
-        scanf("%d %d", &arestas[i][0], &arestas[i][1]);
 
-    montar_ev(V, E, e, arestas);
+    for (int i = 0; i < e; i++){
+        int a, b;
+        scanf("%d %d", &a, &b);
+        arestas[2*i][0] = a; 
+        arestas[2*i][1] = b;
+
+        arestas[2*i+1][0] = b; 
+        arestas[2*i+1][1] = a;
+    }
+
+    // Como o grafo não é orientado, o tamanho de arestas (e consequentemente
+    // de E) é 2*E
+    montar_ev(V, E, 2*e, arestas, n);
 
     // O programa deverá executar K iterações de difusão.
     for(int i=0; i<k; i++){
-        difusao(V, vertices, E, d, e, n);
+        double maior = difusao(V, vertices, E, d, e, n);
+        if(maior < 0.0001){
+            break;
+        }
     }
 
     for(int i=0; i<n; i++){
-        printf("Vertice %d: %ld\n", i, vertices[i].estado);
+        printf("Vertice %d: %.2f\n", i, vertices[i].estado);
     }
     return 0;
 }
