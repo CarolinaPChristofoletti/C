@@ -1,5 +1,6 @@
 #include<stdio.h>
 #include<stdlib.h>
+#include<math.h>
 
 typedef struct vertice{
     int id;
@@ -17,14 +18,12 @@ void ordenar_por_vertice(int e, int arestas[e][2]){
     // Coloca as conexões entre partindo de um mesmo vértice
     // juntas no vetor E.
     qsort(arestas, e, sizeof arestas[0], cmp_origem);
-
 }
 
 void montar_ev(int V[], vertice E[], int e, int arestas[e][2], int n){
     ordenar_por_vertice(e, arestas);
     int controle = 0;
-    int pos_v = 0;        V[pos_v] = e;
-        pos_v++;
+    int pos_v;
     int i = 0;
     while(i<e){
         if(arestas[i][0]==controle){
@@ -53,7 +52,7 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
     else if(vertices[posicao_v].marcado > D){
         return;
     }
-    vertices[posicao_v].marcado = D + 1;
+    vertices[posicao_v].marcado = D+1;
 
     // Se D for igual a zero, o valor do próprio vértice já foi somado no primeiro if
     if(D==0){
@@ -76,30 +75,30 @@ double difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
     // Em cada iteração i, o novo estado de cada vértice v será a média 
     // aritmética dos estados de todos os vértices que estão a uma distância
     //  menor ou igual a D de v na iteração i-1 (incluindo o próprio v).
-    vertice copia_e[e];
-    for(int i=0; i<e; i++){
-        copia_e[i] = E[i];
-    }  
+    double copia_e[n];
 
-    double soma_valores = 0;
-    int quantidade_valores = 0; 
-
+    double maior = 0;
     int distancia = 0;
-    int valor;
+    double valor;
 
     for(int i=0; i<n; i++){
+        double soma_valores = 0;
+        int quantidade_valores = 0;
         difundir_vertice(V, vertices, E, i, D, distancia, &soma_valores, &quantidade_valores);
         valor = soma_valores/quantidade_valores;
-        for(int k=0; k++; k<e){
-            if(copia_e[k].id == i){
-                copia_e[k].estado = valor;
-            }
-        }
+        copia_e[i] = valor;
+        desmarcar(vertices, n);
+
+        double mudanca = valor - vertices[i].estado;
+        mudanca = sqrt(pow(mudanca, 2));
+        if(mudanca>maior)
+            maior = mudanca;
     }
-    for(int k=0; k<e; k++){
-        E[k] = copia_e[k];
+    // Só os ids de E foram usados e, por isso, não é necessário fazer isso nele também
+    for(int k=0; k<n; k++){
+        vertices[k].estado = copia_e[k];
     }
-    desmarcar(vertices, n);
+    return maior;
 }
 
 int main(void){
@@ -111,7 +110,7 @@ int main(void){
     vertice vertices[n];
     int arestas[2*e+1][2];
     int V[n+1];
-    vertice E[2*e];
+    vertice E[2*e+1];
 
     for (int i = 0; i < n; i++){
         scanf("%d %lf", &vertices[i].id, &vertices[i].estado);
@@ -132,9 +131,11 @@ int main(void){
     // de E) é 2*E
     montar_ev(V, E, 2*e, arestas, n);
 
+    int contador = 0;
     // O programa deverá executar K iterações de difusão.
     for(int i=0; i<k; i++){
         double maior = difusao(V, vertices, E, d, e, n);
+        contador++;
         if(maior < 0.0001){
             break;
         }
@@ -143,5 +144,6 @@ int main(void){
     for(int i=0; i<n; i++){
         printf("Vertice %d: %.2f\n", i, vertices[i].estado);
     }
+    printf("Iteracoes: %d\n", contador);
     return 0;
 }
