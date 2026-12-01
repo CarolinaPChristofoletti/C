@@ -2,6 +2,15 @@
 #include<stdlib.h>
 #include<math.h>
 
+/*
+Ideias para tentar passar no último teste:
+- Implementar uma fila para guardar os vértices marcados. Depois,
+zerar a marca no vetor vétices só nas posições as quais foi 
+atribuido um valor.
+- De algum jeito armazenar vizinhos que estão a certa distância (?)
+Isso tem cara de que estouraria memória
+*/
+
 typedef struct vertice{
     int id;
     double estado;
@@ -23,7 +32,7 @@ void ordenar_por_vertice(int e, int arestas[e][2]){
 void montar_ev(int V[], vertice E[], int e, int arestas[e][2], int n){
     ordenar_por_vertice(e, arestas);
     int controle = 0;
-    int pos_v;
+    int pos_v=0;
     int i = 0;
     while(i<e){
         if(arestas[i][0]==controle){
@@ -43,11 +52,14 @@ void montar_ev(int V[], vertice E[], int e, int arestas[e][2], int n){
     }
 }
 
-void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D, int distancia, double* soma_valores, int* quantidade_valores){
+void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D, int distancia,
+    double* soma_valores, int* quantidade_valores, int fila[]){
     // Checando se o vértice ainda não foi visitado
     if(vertices[posicao_v].marcado == 0){
         (*soma_valores) = (*soma_valores) + vertices[posicao_v].estado;
         (*quantidade_valores)++;
+        fila[0]++;
+        fila[fila[0]] = posicao_v;
     }
     else if(vertices[posicao_v].marcado > D){
         return;
@@ -61,17 +73,17 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
 
     int inicio = (posicao_v!=0) ? V[posicao_v-1] : 0;
     for(int i = inicio; i<V[posicao_v]; i++){
-        difundir_vertice(V, vertices, E, E[i].id, D-1, distancia, soma_valores, quantidade_valores);
+        difundir_vertice(V, vertices, E, E[i].id, D-1, distancia, soma_valores, quantidade_valores, fila);
     }
 }
 
-void desmarcar(vertice vertices[], int n){
-    for(int i=0; i<n; i++){
-        vertices[i].marcado = 0;
+void desmarcar(vertice vertices[], int fila[]){
+    for(int i=1; i<=fila[0]; i++){
+        vertices[fila[i]].marcado = 0;
     }
 }
 
-double difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
+double difusao(int V[], vertice vertices[], vertice E[], int D, int n){
     // Em cada iteração i, o novo estado de cada vértice v será a média 
     // aritmética dos estados de todos os vértices que estão a uma distância
     //  menor ou igual a D de v na iteração i-1 (incluindo o próprio v).
@@ -80,14 +92,17 @@ double difusao(int V[], vertice vertices[], vertice E[], int D, int e, int n){
     double maior = 0;
     int distancia = 0;
     double valor;
+    // Primeira posição da fila guarda até que posição há registros
+    int fila[n+1];
 
     for(int i=0; i<n; i++){
         double soma_valores = 0;
         int quantidade_valores = 0;
-        difundir_vertice(V, vertices, E, i, D, distancia, &soma_valores, &quantidade_valores);
+        fila[0] = 0;
+        difundir_vertice(V, vertices, E, i, D, distancia, &soma_valores, &quantidade_valores, fila);
         valor = soma_valores/quantidade_valores;
         copia_e[i] = valor;
-        desmarcar(vertices, n);
+        desmarcar(vertices, fila);
 
         double mudanca = valor - vertices[i].estado;
         mudanca = sqrt(pow(mudanca, 2));
@@ -134,7 +149,7 @@ int main(void){
     int contador = 0;
     // O programa deverá executar K iterações de difusão.
     for(int i=0; i<k; i++){
-        double maior = difusao(V, vertices, E, d, e, n);
+        double maior = difusao(V, vertices, E, d, n);
         contador++;
         if(maior < 0.0001){
             break;
