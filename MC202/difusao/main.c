@@ -2,15 +2,6 @@
 #include<stdlib.h>
 #include<math.h>
 
-/*
-Ideias para tentar passar no último teste:
-- Implementar uma fila para guardar os vértices marcados. Depois,
-zerar a marca no vetor vétices só nas posições as quais foi 
-atribuido um valor.
-- De algum jeito armazenar vizinhos que estão a certa distância (?)
-Isso tem cara de que estouraria memória
-*/
-
 typedef struct vertice{
     int id;
     double estado;
@@ -52,6 +43,8 @@ void montar_ev(int V[], vertice E[], int e, int arestas[e][2], int n){
     }
 }
 
+// Versão com recursão (ideia inicial - que talvez eu tenha ficado com dó de apagar)
+/*
 void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D, int distancia,
     double* soma_valores, int* quantidade_valores, int fila[]){
     // Checando se o vértice ainda não foi visitado
@@ -76,6 +69,40 @@ void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, i
         difundir_vertice(V, vertices, E, E[i].id, D-1, distancia, soma_valores, quantidade_valores, fila);
     }
 }
+    */
+
+// Versão sem recursão parecida com a BFS do slide
+void difundir_vertice(int V[], vertice vertices[], vertice E[], int posicao_v, int D,
+    double* soma_valores, int* quantidade_valores, int fila[]){
+
+    vertices[posicao_v].marcado = 1;
+    (*soma_valores) = (*soma_valores) + vertices[posicao_v].estado;
+    (*quantidade_valores)++;
+    fila[0]++;
+    fila[fila[0]] = posicao_v;
+
+    int frente = 1;
+    while(frente <= fila[0]){
+        int u = fila[frente];
+        frente++;
+
+        if(vertices[u].marcado > D){
+            break;
+        }
+
+        int inicio = (u!=0) ? V[u-1] : 0;
+        for(int i = inicio; i<V[u]; i++){
+            int v = E[i].id;
+            if(vertices[v].marcado == 0){
+                vertices[v].marcado = vertices[u].marcado + 1;
+                (*soma_valores) = (*soma_valores) + vertices[v].estado;
+                (*quantidade_valores)++;
+                fila[0]++;
+                fila[fila[0]] = v;
+            }
+        }
+    }
+}
 
 void desmarcar(vertice vertices[], int fila[]){
     for(int i=1; i<=fila[0]; i++){
@@ -90,7 +117,6 @@ double difusao(int V[], vertice vertices[], vertice E[], int D, int n){
     double copia_e[n];
 
     double maior = 0;
-    int distancia = 0;
     double valor;
     // Primeira posição da fila guarda até que posição há registros
     int fila[n+1];
@@ -99,7 +125,7 @@ double difusao(int V[], vertice vertices[], vertice E[], int D, int n){
         double soma_valores = 0;
         int quantidade_valores = 0;
         fila[0] = 0;
-        difundir_vertice(V, vertices, E, i, D, distancia, &soma_valores, &quantidade_valores, fila);
+        difundir_vertice(V, vertices, E, i, D, &soma_valores, &quantidade_valores, fila);
         valor = soma_valores/quantidade_valores;
         copia_e[i] = valor;
         desmarcar(vertices, fila);
@@ -143,7 +169,7 @@ int main(void){
     }
 
     // Como o grafo não é orientado, o tamanho de arestas (e consequentemente
-    // de E) é 2*E
+    // de E) é 2*e
     montar_ev(V, E, 2*e, arestas, n);
 
     int contador = 0;
